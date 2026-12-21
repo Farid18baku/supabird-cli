@@ -14,6 +14,13 @@ A SupaBird Pro plan or free trial is needed for API access: [start a free trial]
 choco install supabird
 ```
 
+**Windows (Scoop)**
+
+```powershell
+scoop bucket add supabird https://github.com/Farid18baku/scoop-supabird
+scoop install supabird
+```
+
 **Any system:** download the file for your system from the [latest release](https://github.com/Farid18baku/supabird-cli/releases/latest), check it against `SHA256SUMS`, rename it to `supabird` (`supabird.exe` on Windows) and put it on your `PATH`.
 
 | System | File |

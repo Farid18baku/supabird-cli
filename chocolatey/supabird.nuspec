@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>supabird</id>
+    <version>1.0.0</version>
+    <packageSourceUrl>https://github.com/Farid18baku/supabird-cli/tree/main/chocolatey</packageSourceUrl>
+    <owners>supabird</owners>
+    <title>SupaBird CLI</title>
+    <authors>SupaBird</authors>
+    <projectUrl>https://supabird.io</projectUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/Farid18baku/supabird-cli@v1.0.0/assets/supabird-icon-512.png</iconUrl>
+    <copyright>2026 SupaBird</copyright>
+    <licenseUrl>https://github.com/Farid18baku/supabird-cli/blob/main/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>https://github.com/Farid18baku/supabird-cli</projectSourceUrl>
+    <docsUrl>https://api.supabird.io/v1/docs</docsUrl>
+    <bugTrackerUrl>https://github.com/Farid18baku/supabird-cli/issues</bugTrackerUrl>
+    <tags>supabird social-media scheduling cli api marketing content foss cross-platform</tags>
+    <summary>Schedule posts and read your SupaBird account from the command line.</summary>
+    <description><![CDATA[SupaBird is your social media growth agent. It helps creators and founders decide what to post, write it better, post at the right times, reply to the right people and learn from the results, across all major social media platforms.
+
+This package installs `supabird`, the official command line tool for the SupaBird REST API. Use it from a terminal or a script to:
+
+* schedule a post for the next free slot, or for an exact time (`supabird schedule "Shipping on Friday" --at 2027-01-15T09:30:00Z`)
+* list your scheduled and published posts, and cancel a scheduled post
+* generate post ideas in your own style
+* list your social sets and check which account your key belongs to
+
+Sign in once with `supabird login`, or set the `SUPABIRD_API_KEY` environment variable. Make an API key in the SupaBird app under Profile, API & Apps.
+
+A SupaBird Pro plan or free trial is needed for API access. Start a free trial at https://supabird.io.
+
+Run `supabird --help` to see every command.]]></description>
+    <releaseNotes>https://github.com/Farid18baku/supabird-cli/releases/tag/v1.0.0
+
+First release. Commands: login, logout, me, social-sets, schedule, scheduled, unschedule, published, ideas.</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

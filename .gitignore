@@ -3,3 +3,5 @@ dist/
 .env
 *.key
 config.json
+*.nupkg
+mono_crash*

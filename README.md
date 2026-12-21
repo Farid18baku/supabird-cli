@@ -6,6 +6,8 @@ A small command line tool for [SupaBird](https://supabird.io), your social media
 
 A SupaBird Pro plan or free trial is needed for API access: [start a free trial](https://x.supabird.io).
 
+![supabird in a terminal](assets/supabird-demo.gif)
+
 ## Install
 
 **Windows (Chocolatey)**

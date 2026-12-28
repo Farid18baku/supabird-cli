@@ -280,3 +280,79 @@ func TestHelpVersionUnknown(t *testing.T) {
 		t.Fatal("unknown")
 	}
 }
+
+// untouchable is an app with a saved key, whose API must not be called.
+func untouchable(t *testing.T) (*App, *bytes.Buffer, *bytes.Buffer, *fake, string) {
+	app, out, errb, f := newApp(t, func(w http.ResponseWriter, r *http.Request, f *fake) {})
+	cfg := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(cfg, []byte(`{"api_key":"sb_live_test"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	app.Getenv = func(k string) string {
+		if k == "SUPABIRD_CONFIG" {
+			return cfg
+		}
+		return ""
+	}
+	return app, out, errb, f, cfg
+}
+
+func mustBeUntouched(t *testing.T, f *fake, cfg string) {
+	t.Helper()
+	if b, err := os.ReadFile(cfg); err != nil || string(b) != `{"api_key":"sb_live_test"}` {
+		t.Fatal("saved key changed", err)
+	}
+	if len(f.calls) != 0 {
+		t.Fatal("API was called", f.calls)
+	}
+}
+
+func TestHelpAfterAnyCommandDoesNothing(t *testing.T) {
+	for _, cmd := range []string{"login", "logout", "me", "social-sets", "schedule", "scheduled", "published", "unschedule", "ideas"} {
+		for _, h := range []string{"--help", "-h"} {
+			for _, args := range [][]string{{cmd, h}, {cmd, "x", h}} {
+				app, out, errb, f, cfg := untouchable(t)
+				app.In = strings.NewReader("sb_live_test\n")
+				if code := app.Run(args); code != 0 || !strings.Contains(out.String(), "Usage:") || errb.Len() != 0 {
+					t.Fatal(args, code, out.String(), errb.String())
+				}
+				mustBeUntouched(t, f, cfg)
+			}
+		}
+	}
+}
+
+func TestUnusedArgumentsStopTheCommand(t *testing.T) {
+	for _, args := range [][]string{
+		{"login", "sb_live_secret"}, {"logout", "--dry-run"}, {"logout", "help"}, {"logout", "--", "--help"},
+		{"me", "x"}, {"social-sets", "x"}, {"scheduled", "5"}, {"published", "x"}, {"ideas", "about pricing"},
+		{"schedule", "x", "--at", ""}, {"schedule", "x", "--at="}, {"schedule", "x", "--social-set", " "},
+		{"unschedule", ""},
+	} {
+		app, _, errb, f, cfg := untouchable(t)
+		if code := app.Run(args); code != 1 || errb.Len() == 0 {
+			t.Fatal(args, code, errb.String())
+		}
+		if strings.Contains(errb.String(), "sb_live_secret") {
+			t.Fatal("key printed", errb.String())
+		}
+		mustBeUntouched(t, f, cfg)
+	}
+}
+
+func TestLoginFromPipe(t *testing.T) {
+	for _, input := range []string{"sb_live_test\n", "sb_live_test", " sb_live_test \r\n"} {
+		app, out, errb, _, _ := untouchable(t)
+		r, w, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		w.WriteString(input)
+		w.Close()
+		app.In = r
+		if code := app.Run([]string{"login"}); code != 0 || !strings.Contains(out.String(), "Signed in") {
+			t.Fatal(input, code, errb.String())
+		}
+		r.Close()
+	}
+}

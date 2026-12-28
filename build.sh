@@ -1,8 +1,8 @@
 #!/bin/sh
 # Cross-compiles every release binary with Docker (no local Go needed) and writes SHA256SUMS.
-# Usage: ./build.sh 1.0.0
+# Usage: ./build.sh 1.0.1
 set -e
-V="${1:-1.0.0}"
+V="${1:-1.0.1}"
 rm -rf dist && mkdir dist
 docker run --rm -v "$PWD":/src -w /src -e CGO_ENABLED=0 golang:1.22 sh -c '
 for t in windows/amd64 windows/arm64 darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do

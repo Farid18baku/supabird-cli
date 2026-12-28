@@ -38,7 +38,7 @@ scoop install supabird
 Make an API key in the SupaBird app: [x.supabird.io](https://x.supabird.io) → Profile → API & Apps. The key is shown once.
 
 ```sh
-supabird login                 # paste the key; it is saved in your user config folder (mode 0600)
+supabird login                 # paste the key (not shown); it is saved in your user config folder (mode 0600)
 # or, for scripts and CI:
 export SUPABIRD_API_KEY=sb_live_...
 ```
@@ -73,7 +73,7 @@ How the API's rules show up in the tool:
 
 ```sh
 go test ./...
-./build.sh 1.0.0      # cross-compiles into dist/ with Docker and writes SHA256SUMS
+./build.sh 1.0.1      # cross-compiles into dist/ with Docker and writes SHA256SUMS
 ```
 
 ## Links

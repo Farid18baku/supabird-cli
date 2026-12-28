@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -14,7 +13,7 @@ import (
 	"time"
 )
 
-var version = "1.0.0"
+var version = "1.0.1"
 
 const usage = `supabird - schedule posts and read your SupaBird account from the terminal
 
@@ -38,7 +37,7 @@ Commands:
       --count 5-20              Number of ideas (default 10)
       --instructions "<text>"   Extra instructions
       --social-set <id|name>
-  --help                        Show this help
+  --help, -h                    Show this help (also after any command)
   --version                     Show the version
 
 Common options for lists: --limit N (default 20), --social-set <id|name>, --json
@@ -115,12 +114,32 @@ func (a *App) Run(args []string) int {
 		fmt.Fprintln(a.Out, "supabird", version)
 		return 0
 	}
+	switch cmd {
+	case "login", "logout", "me", "social-sets", "schedule", "scheduled", "published", "unschedule", "ideas":
+	default:
+		fmt.Fprintf(a.Err, "unknown command %q\n\n%s", cmd, usage)
+		return 2
+	}
+	// Asking for help never does anything else.
+	for _, arg := range rest {
+		if arg == "--" {
+			break
+		}
+		if arg == "--help" || arg == "-help" || arg == "-h" || arg == "--h" {
+			fmt.Fprint(a.Out, usage)
+			return 0
+		}
+	}
 	var err error
 	switch cmd {
 	case "login":
-		err = a.login()
+		if err = noArgs(cmd, rest); err == nil {
+			err = a.login()
+		}
 	case "logout":
-		err = a.logout()
+		if err = noArgs(cmd, rest); err == nil {
+			err = a.logout()
+		}
 	case "me":
 		err = a.me(rest)
 	case "social-sets":
@@ -135,18 +154,37 @@ func (a *App) Run(args []string) int {
 		err = a.unschedule(rest)
 	case "ideas":
 		err = a.ideas(rest)
-	default:
-		fmt.Fprintf(a.Err, "unknown command %q\n\n%s", cmd, usage)
-		return 2
 	}
 	if err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return 0
-		}
 		fmt.Fprintln(a.Err, "supabird:", err)
 		return 1
 	}
 	return 0
+}
+
+// noArgs stops a command that takes nothing from running when something was typed after it.
+// The message leaves the arguments out, because one of them may be a key.
+func noArgs(cmd string, args []string) error {
+	if len(args) == 0 {
+		return nil
+	}
+	hint := ""
+	if cmd == "login" {
+		hint = "; run `supabird login` alone and paste the key when asked"
+	}
+	return fmt.Errorf("%s takes no arguments%s", cmd, hint)
+}
+
+// noExtra is for commands that take options only.
+func noExtra(cmd string, fs *flag.FlagSet, args []string) error {
+	pos, err := parse(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(pos) > 0 {
+		return fmt.Errorf("unexpected argument %q (see `supabird %s --help`)", pos[0], cmd)
+	}
+	return nil
 }
 
 // parse lets flags come before or after positional arguments.
@@ -178,7 +216,10 @@ func (a *App) printJSON(v any) {
 
 func (a *App) login() error {
 	fmt.Fprint(a.Err, "Paste your SupaBird API key (app: Profile -> API & Apps): ")
-	line, _ := bufio.NewReader(a.In).ReadString('\n')
+	line, err := readSecret(a.In, a.Err)
+	if err != nil {
+		return err
+	}
 	key := strings.TrimSpace(line)
 	if key == "" {
 		return errors.New("no key entered")
@@ -231,7 +272,7 @@ func who(me map[string]any) string {
 func (a *App) me(args []string) error {
 	fs := a.flags("me")
 	asJSON := fs.Bool("json", false, "print raw JSON")
-	if _, err := parse(fs, args); err != nil {
+	if err := noExtra("me", fs, args); err != nil {
 		return err
 	}
 	c, err := a.client()
@@ -269,7 +310,7 @@ func (a *App) me(args []string) error {
 func (a *App) socialSets(args []string) error {
 	fs := a.flags("social-sets")
 	asJSON := fs.Bool("json", false, "print raw JSON")
-	if _, err := parse(fs, args); err != nil {
+	if err := noExtra("social-sets", fs, args); err != nil {
 		return err
 	}
 	c, err := a.client()
@@ -315,6 +356,16 @@ func (a *App) schedule(args []string) error {
 	}
 	if len(pos) != 1 || strings.TrimSpace(pos[0]) == "" {
 		return errors.New(`usage: supabird schedule "<text>" [--at ISO] [--social-set ID]`)
+	}
+	// An empty value (say, an unset shell variable) must not fall back to the next slot or the default account.
+	var empty string
+	fs.Visit(func(f *flag.Flag) {
+		if (f.Name == "at" || f.Name == "social-set") && strings.TrimSpace(f.Value.String()) == "" {
+			empty = f.Name
+		}
+	})
+	if empty != "" {
+		return fmt.Errorf("--%s is empty", empty)
 	}
 	body := map[string]any{"text": pos[0]}
 	if *at != "" {
@@ -366,7 +417,7 @@ func (a *App) list(args []string, path, kind string) error {
 	limit := fs.Int("limit", 20, "how many posts (1-100)")
 	set := fs.String("social-set", "", "social set id, name or handle")
 	asJSON := fs.Bool("json", false, "print raw JSON")
-	if _, err := parse(fs, args); err != nil {
+	if err := noExtra(kind, fs, args); err != nil {
 		return err
 	}
 	c, err := a.client()
@@ -424,7 +475,7 @@ func (a *App) unschedule(args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(pos) != 1 {
+	if len(pos) != 1 || strings.TrimSpace(pos[0]) == "" {
 		return errors.New("usage: supabird unschedule <id>")
 	}
 	c, err := a.client()
@@ -446,7 +497,7 @@ func (a *App) ideas(args []string) error {
 	instr := fs.String("instructions", "", "extra instructions")
 	set := fs.String("social-set", "", "social set id, name or handle")
 	asJSON := fs.Bool("json", false, "print raw JSON")
-	if _, err := parse(fs, args); err != nil {
+	if err := noExtra("ideas", fs, args); err != nil {
 		return err
 	}
 	body := map[string]any{"writing_style": *style, "number_of_posts": *count}

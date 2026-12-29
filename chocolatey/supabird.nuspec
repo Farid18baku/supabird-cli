@@ -2,7 +2,7 @@
 <package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
   <metadata>
     <id>supabird</id>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <packageSourceUrl>https://github.com/Farid18baku/supabird-cli/tree/main/chocolatey</packageSourceUrl>
     <owners>supabird</owners>
     <title>SupaBird CLI</title>
@@ -31,9 +31,12 @@ Sign in once with `supabird login`, or set the `SUPABIRD_API_KEY` environment va
 A SupaBird Pro plan or free trial is needed for API access. Start a free trial at https://supabird.io.
 
 Run `supabird --help` to see every command.]]></description>
-    <releaseNotes>https://github.com/Farid18baku/supabird-cli/releases/tag/v1.0.0
+    <releaseNotes>https://github.com/Farid18baku/supabird-cli/releases/tag/v1.0.1
 
-First release. Commands: login, logout, me, social-sets, schedule, scheduled, unschedule, published, ideas.</releaseNotes>
+* `--help` and `-h` after any command show the help and do nothing else. Before, `supabird logout --help` deleted the saved key and `supabird login --help` asked for one.
+* `supabird login` no longer shows the pasted key on screen.
+* Commands now stop on arguments they don't use, instead of ignoring them.
+* `schedule` stops on an empty `--at` or `--social-set`; `unschedule` stops on an empty id.</releaseNotes>
   </metadata>
   <files>
     <file src="tools\**" target="tools" />
